@@ -278,6 +278,9 @@ async def resolve(
 async def debug_search(
     title: str = Query(..., description="Titre du film ou série à rechercher"),
     year: Optional[str] = Query(None, description="Année de sortie (optionnel)"),
+    title_fr: Optional[str] = Query(
+        None, description="Titre français (optionnel), utilisé comme titre de repli pour la recherche"
+    ),
     type: str = Query("film", description="Type de contenu: 'film', 'serie' ou 'audiobook'"),
     wawacity_url: Optional[str] = Query(
         None, description="URL Wawacity (sinon valeur WAWACITY_URL du serveur)"
@@ -287,14 +290,15 @@ async def debug_search(
         base_url = normalize_wawacity_url(wawacity_url) if wawacity_url else WAWACITY_URL
 
         if type == "audiobook":
-            results = await audiobook_scraper.search(title, year, base_url)
+            results = await audiobook_scraper.search(title, title_fr, year, base_url)
         elif type == "serie":
-            results = await series_scraper.search(title, year, base_url)
+            results = await series_scraper.search(title, title_fr, year, base_url)
         else:
-            results = await movie_scraper.search(title, year, base_url)
+            results = await movie_scraper.search(title, title_fr, year, base_url)
 
         return {
             "title": title,
+            "title_fr": title_fr,
             "year": year,
             "type": type,
             "wawacity_url": base_url,

@@ -13,7 +13,7 @@ ADDON_NAME = environ.get("ADDON_NAME", "Wawacity AD")
 PORT = int(environ.get("PORT", "7000"))
 
 # --- Source configuration ---
-WAWACITY_URL = environ.get("WAWACITY_URL", "https://wawacity.diy").rstrip("/")
+WAWACITY_URL = environ.get("WAWACITY_URL", "https://wawacity.wine").rstrip("/")
 BOOKYS_URL = environ.get("BOOKYS_URL", "https://www6.bookys-ebooks.com").rstrip("/")
 # ID catégorie Bookys « Ebook audio » (filtre /search?cat=…)
 BOOKYS_EBOOK_AUDIO_CAT_ID = environ.get("BOOKYS_EBOOK_AUDIO_CAT_ID", "75")

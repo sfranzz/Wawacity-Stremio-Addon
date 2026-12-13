@@ -102,7 +102,7 @@ La configuration utilisateur (clés AllDebrid et TMDB, URL Wawacity, options Boo
 |---|---|---|
 | `ADDON_ID`, `ADDON_NAME` | Identifiant et nom affichés de l'addon | `wawacity.ad`, `Wawacity AD` |
 | `PORT` | Port d'écoute du serveur | `7000` |
-| `WAWACITY_URL` | URL Wawacity par défaut (si non définie dans `/configure`) | voir ci-dessous |
+| `WAWACITY_URL` | URL Wawacity par défaut (si non définie dans `/configure`) | `https://wawacity.wine` |
 | `BOOKYS_URL` | Miroir Bookys pour les livres audio | `https://www6.bookys-ebooks.com` |
 | `BOOKYS_EBOOK_AUDIO_CAT_ID` | ID de catégorie Bookys « Ebook audio » | `75` |
 | `DATABASE_TYPE` | `sqlite` ou `postgresql` | `sqlite` |
@@ -118,7 +118,7 @@ La configuration utilisateur (clés AllDebrid et TMDB, URL Wawacity, options Boo
 | `FLARESOLVERR_URL` | URL de FlareSolverr (Bookys uniquement) | |
 | `MEDIAFLOW_URL`, `MEDIAFLOW_INTERNAL_URL`, `MEDIAFLOW_PASSWORD` | MediaFlow Proxy (aussi configurable par utilisateur dans `/configure`) | |
 
-> ⚠️ **Adresse de Wawacity** : le site change régulièrement de nom de domaine. Renseignez l'adresse en cours dans `/configure` ou dans `WAWACITY_URL` (actuellement `https://wawacity.wine`). Les valeurs par défaut du code et de `.env.example` peuvent être périmées.
+> ⚠️ **Adresse de Wawacity** : le site change régulièrement de nom de domaine. Si l'adresse par défaut (`https://wawacity.wine`) ne fonctionne plus, renseignez l'adresse en cours dans `/configure` ou dans `WAWACITY_URL`.
 
 ## ☁️ Cloudflare
 
@@ -172,7 +172,7 @@ Wawacity et Bookys sont protégés par Cloudflare, qui filtre les requêtes selo
 Remplacez `localhost:7000` par l'adresse de votre instance.
 
 - **Santé** : `http://localhost:7000/health` — vérifie le serveur, la base de données, l'accès à Wawacity, le proxy (si `PROXY_URL` est défini) et MediaFlow. Le statut global est `healthy`, `degraded` ou `unhealthy`.
-- **Test de recherche** : `http://localhost:7000/debug/test-search?title={TITRE}&year={ANNEE}&type={film|serie|audiobook}` — le paramètre optionnel `wawacity_url` permet de tester un autre miroir.
+- **Test de recherche** : `http://localhost:7000/debug/test-search?title={TITRE}&year={ANNEE}&type={film|serie|audiobook}` — les paramètres optionnels `title_fr` (titre français de repli) et `wawacity_url` (autre miroir) permettent d'affiner le test.
 - **Test AllDebrid** : `http://localhost:7000/debug/test-alldebrid?link={LIEN_DL_PROTECT}&apikey={CLE_ALLDEBRID}`
 - **Documentation de l'API** : `http://localhost:7000/docs`
 
