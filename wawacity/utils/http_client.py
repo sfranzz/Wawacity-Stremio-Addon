@@ -2,6 +2,16 @@ import httpx
 from typing import Optional, Dict, Any
 from wawacity.core.config import PROXY_URL
 
+# --- Default browser-like headers (Cloudflare rejects the default python-httpx UA) ---
+DEFAULT_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+}
+
 class HTTPClient:
     
     _instance: Optional['HTTPClient'] = None
@@ -20,6 +30,7 @@ class HTTPClient:
                 timeout=httpx.Timeout(15.0),
                 proxies=proxies,
                 follow_redirects=True,
+                headers=DEFAULT_HEADERS,
                 limits=httpx.Limits(max_connections=None, max_keepalive_connections=None)
             )
         return self._client
