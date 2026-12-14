@@ -9,12 +9,18 @@ from wawacity.scrapers.series import SeriesScraper, series_scraper
 BASE_URL = "https://www.wawacity.cafe"
 PROJECT_ROOT = os.path.dirname(__file__)
 
-# If tests are launched all together for the first time they might fail due to too many parallel http request to wawacity.
-# Launch them one by one.
+# Les tests rejouent les cassettes de tests/cassettes/ sans aucun appel réseau
+# (record_mode par défaut de pytest-recording : "none"). Une requête absente
+# de la cassette fait échouer le test au lieu d'interroger le vrai site.
+#
+# Pour (ré)enregistrer volontairement une cassette, supprimer le fichier puis lancer
+# le test concerné seul, par exemple :
+#   python -m pytest tests/test_wawacity_search.py -k creepshow --record-mode=once
+# Lancer les enregistrements un par un pour ne pas bombarder Wawacity.
 
 
 @pytest.mark.asyncio
-@pytest.mark.vcr(record_mode="new_episodes")
+@pytest.mark.vcr
 @pytest.mark.parametrize(
     "scraper, search_query, search_query_fr, year, expected_slug, media_type",
     [
@@ -68,7 +74,7 @@ async def test_wawacity_search_flow(
 
 
 @pytest.mark.asyncio
-@pytest.mark.vcr(record_mode="new_episodes")
+@pytest.mark.vcr
 async def test_search_audiobook():
     search_query = "La terre"
     expected_detail_path = "?p=ebook&id=84348-la-terre-mile-zola-2026"
@@ -81,14 +87,14 @@ async def test_search_audiobook():
 
 
 @pytest.mark.asyncio
-@pytest.mark.vcr(record_mode="new_episodes")
+@pytest.mark.vcr
 async def test_search_no_results():
     result = await movie_scraper._search_movie("ImagiedMovie", None, None, BASE_URL)
     assert result is None
 
 
 @pytest.mark.asyncio
-@pytest.mark.vcr(record_mode="new_episodes")
+@pytest.mark.vcr
 async def test_search_all_from(data_regression):
     result = await series_scraper.search("FROM", None, "2026", BASE_URL)
     assert result
@@ -97,10 +103,23 @@ async def test_search_all_from(data_regression):
 
 
 @pytest.mark.asyncio
-@pytest.mark.vcr(record_mode="new_episodes")
+@pytest.mark.vcr
 async def test_search_all_the_twilight_zone(data_regression):
     title_fr = "La Quatrième Dimension"  # This would be provided by TMDB
     result = await series_scraper.search("The Twilight Zone", title_fr, "1959", BASE_URL)
+    assert result
+
+    data_regression.check(result)
+
+
+@pytest.mark.asyncio
+@pytest.mark.vcr
+async def test_search_all_creepshow(data_regression):
+    # Régression : la recherche série tombait sur « Cosby Show » via le repli par lettre.
+    series = await series_scraper.search("Creepshow 2", None, "1987", BASE_URL)
+    assert not series
+
+    result = await movie_scraper.search("Creepshow 2", None, "1987", BASE_URL)
     assert result
 
     data_regression.check(result)
