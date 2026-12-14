@@ -115,6 +115,8 @@ La configuration utilisateur (clés AllDebrid et TMDB, URL Wawacity, options Boo
 | `CUSTOM_HTML` | HTML affiché sur la page de configuration | |
 | `ADDON_PASSWORD` | Protège la configuration (plusieurs mots de passe séparés par des virgules) | |
 | `PROXY_URL` | Proxy HTTP/SOCKS sortant pour le scraper Wawacity | |
+| `ENABLE_DEBUG_ROUTES` | Active les routes `/debug/*` (sinon elles répondent 404) | `false` |
+| `UVICORN_RELOAD` | Rechargement automatique du serveur (développement uniquement) | `false` |
 | `FLARESOLVERR_URL` | URL de FlareSolverr (Bookys uniquement) | |
 | `MEDIAFLOW_URL`, `MEDIAFLOW_INTERNAL_URL`, `MEDIAFLOW_PASSWORD` | MediaFlow Proxy (aussi configurable par utilisateur dans `/configure`) | |
 
@@ -172,6 +174,7 @@ Wawacity et Bookys sont protégés par Cloudflare, qui filtre les requêtes selo
 Remplacez `localhost:7000` par l'adresse de votre instance.
 
 - **Santé** : `http://localhost:7000/health` — vérifie le serveur, la base de données, l'accès à Wawacity, le proxy (si `PROXY_URL` est défini) et MediaFlow. Le statut global est `healthy`, `degraded` ou `unhealthy`.
+- **Routes `/debug/*`** : désactivées par défaut (réponse 404, absentes de `/docs`). Pour les utiliser, définissez `ENABLE_DEBUG_ROUTES=true` puis redémarrez l'app, et remettez-la à `false` ensuite. `/health` reste toujours actif.
 - **Test de recherche** : `http://localhost:7000/debug/test-search?title={TITRE}&year={ANNEE}&type={film|serie|audiobook}` — les paramètres optionnels `title_fr` (titre français de repli) et `wawacity_url` (autre miroir) permettent d'affiner le test.
 - **Test AllDebrid** : `http://localhost:7000/debug/test-alldebrid?link={LIEN_DL_PROTECT}&apikey={CLE_ALLDEBRID}`
 - **Documentation de l'API** : `http://localhost:7000/docs`

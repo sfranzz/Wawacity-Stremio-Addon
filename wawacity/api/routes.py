@@ -1,18 +1,19 @@
 import json
 import os
 import re
-from fastapi import APIRouter, Request, Query, Path
+from fastapi import APIRouter, Request, Query, Path, Depends, HTTPException
 from fastapi.responses import JSONResponse, RedirectResponse, FileResponse, HTMLResponse, Response
 from typing import Optional
+from urllib.parse import urlparse
 
-from wawacity.core.config import ADDON_MANIFEST, WAWACITY_URL, BOOKYS_URL, PROXY_URL, CUSTOM_HTML, ADDON_PASSWORD, MEDIAFLOW_URL, MEDIAFLOW_PASSWORD
+from wawacity.core.config import ADDON_MANIFEST, WAWACITY_URL, BOOKYS_URL, PROXY_URL, CUSTOM_HTML, ADDON_PASSWORD, MEDIAFLOW_URL, MEDIAFLOW_PASSWORD, ENABLE_DEBUG_ROUTES
 from wawacity.core.categories import build_manifest
 from wawacity.utils.validators import validate_config, decode_config, normalize_wawacity_url
 from wawacity.services.stream import stream_service
 from wawacity.services.catalog import catalog_service
 from wawacity.services.mediaflow import mediaflow_service, is_mediaflow_enabled, get_mediaflow_settings
 from wawacity.utils.stremio_extra import parse_catalog_extra
-from wawacity.utils.poster import decode_poster_source
+from wawacity.utils.poster import decode_poster_source, fetch_poster, PosterFetchError
 from wawacity.services.alldebrid import alldebrid_service
 from wawacity.scrapers.movie import movie_scraper
 from wawacity.scrapers.series import series_scraper
@@ -138,21 +139,17 @@ async def proxy_poster(token: str = Path(..., description="URL source encodée")
     if not source_url:
         return Response(status_code=400)
 
-    from wawacity.utils.http_client import http_client
-
     try:
-        response = await http_client.get(source_url, timeout=15.0)
-    except Exception:
-        return Response(status_code=502)
+        content, content_type = await fetch_poster(source_url)
+    except PosterFetchError as e:
+        if e.status_code == 403:
+            logger.warn(f"Poster proxy refused a non-public target: {urlparse(source_url).hostname}")
+        return Response(status_code=e.status_code)
 
-    if response.status_code != 200:
-        return Response(status_code=502)
-
-    content_type = response.headers.get("content-type", "image/webp")
     return Response(
-        content=response.content,
+        content=content,
         media_type=content_type,
-        headers={"Cache-Control": "public, max-age=86400"},
+        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"},
     )
 
 
@@ -272,7 +269,12 @@ async def resolve(
         return FileResponse("wawacity/public/error.mkv")
 
 # --- Debug routes ---
-@router.get("/debug/test-search", 
+def require_debug_routes():
+    """Les routes /debug/* n'existent que si ENABLE_DEBUG_ROUTES est activé."""
+    if not ENABLE_DEBUG_ROUTES:
+        raise HTTPException(status_code=404, detail="Not Found")
+
+@router.get("/debug/test-search", dependencies=[Depends(require_debug_routes)], include_in_schema=ENABLE_DEBUG_ROUTES,
            summary="Test de recherche", 
            description="Teste la recherche Wawacity directement")
 async def debug_search(
@@ -313,7 +315,7 @@ async def debug_search(
             "type": type
         }
 
-@router.get("/debug/test-alldebrid", 
+@router.get("/debug/test-alldebrid", dependencies=[Depends(require_debug_routes)], include_in_schema=ENABLE_DEBUG_ROUTES,
            summary="Test AllDebrid", 
            description="Teste la conversion d'un lien dl-protect via votre clé AllDebrid")
 async def debug_alldebrid(

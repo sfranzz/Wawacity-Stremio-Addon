@@ -46,6 +46,16 @@ CUSTOM_HTML = environ.get("CUSTOM_HTML", "")
 # --- Security configuration ---
 ADDON_PASSWORD = environ.get("ADDON_PASSWORD", "")
 
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    return environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
+# Routes /debug/* (recherche, test AllDebrid) : désactivées par défaut.
+ENABLE_DEBUG_ROUTES = _env_flag("ENABLE_DEBUG_ROUTES")
+# Rechargement automatique d'uvicorn : pour le développement local uniquement.
+UVICORN_RELOAD = _env_flag("UVICORN_RELOAD")
+
 # --- Proxy configuration ---
 PROXY_URL = environ.get("PROXY_URL")
 

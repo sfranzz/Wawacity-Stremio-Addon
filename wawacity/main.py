@@ -15,9 +15,10 @@ from wawacity.core.config import (
     WAWACITY_URL, DATABASE_TYPE, DATABASE_VERSION, DATABASE_PATH,
     CONTENT_CACHE_TTL, DEAD_LINK_TTL, SCRAPE_LOCK_TTL, SCRAPE_WAIT_TIMEOUT,
     ALLDEBRID_MAX_RETRIES, RETRY_DELAY_SECONDS, CLEANUP_INTERVAL,
-    FLARESOLVERR_URL,
+    FLARESOLVERR_URL, UVICORN_RELOAD,
 )
 from wawacity.utils.logger import logger
+from wawacity.utils.redact import redact_path
 
 # --- LoguruMiddleware for request logging ---
 class LoguruMiddleware(BaseHTTPMiddleware):
@@ -34,7 +35,7 @@ class LoguruMiddleware(BaseHTTPMiddleware):
             if request.url.path != "/health":
                 logger.log(
                     "API",
-                    f"{request.method} {request.url.path} - {response.status_code if 'response' in locals() else '500'} - {process_time:.2f}s",
+                    f"{request.method} {redact_path(request.url.path)} - {response.status_code if 'response' in locals() else '500'} - {process_time:.2f}s",
                 )
         return response
 
@@ -108,5 +109,5 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=PORT,
         log_config=None,
-        reload=True,
+        reload=UVICORN_RELOAD,
     )

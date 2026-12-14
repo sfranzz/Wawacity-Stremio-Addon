@@ -1,6 +1,8 @@
 import sys
 from loguru import logger
 
+from wawacity.utils.redact import redact_text
+
 # --- Custom log levels ---
 CUSTOM_LOG_LEVELS = {
     "STARTUP": {"no": 21, "icon": "🚀", "color": "<green>"},
@@ -26,11 +28,18 @@ STANDARD_LOG_LEVELS = {
     "SUCCESS": {"icon": "✅", "color": "<green>"},
 }
 
+def _redact_record(record) -> None:
+    record["message"] = redact_text(record["message"])
+
+
 def setup_logger(level: str = "INFO"):
     """Setup logger with custom formatting and levels"""
     
     # --- Remove default handler ---
     logger.remove()
+
+    # --- Never write API keys / encoded configuration to the logs ---
+    logger.configure(patcher=_redact_record)
     
     # --- Configure custom log levels ---
     for level_name, level_config in CUSTOM_LOG_LEVELS.items():
