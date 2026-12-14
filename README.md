@@ -113,7 +113,7 @@ La configuration utilisateur (clés AllDebrid et TMDB, URL Wawacity, options Boo
 | `SCRAPE_LOCK_TTL`, `SCRAPE_WAIT_TIMEOUT` | Verrous de recherche (s) | `300`, `30` |
 | `ALLDEBRID_MAX_RETRIES`, `RETRY_DELAY_SECONDS` | Tentatives et délai AllDebrid | `10`, `2` |
 | `CUSTOM_HTML` | HTML affiché sur la page de configuration | |
-| `ADDON_PASSWORD` | Protège la configuration (plusieurs mots de passe séparés par des virgules) | |
+| `ADDON_PASSWORD` | Réserve l'addon aux personnes qui ont le mot de passe (plusieurs mots de passe séparés par des virgules). Voir ci-dessous | |
 | `PROXY_URL` | Proxy HTTP/SOCKS sortant pour le scraper Wawacity | |
 | `ENABLE_DEBUG_ROUTES` | Active les routes `/debug/*` (sinon elles répondent 404) | `false` |
 | `UVICORN_RELOAD` | Rechargement automatique du serveur (développement uniquement) | `false` |
@@ -127,6 +127,7 @@ La configuration utilisateur (clés AllDebrid et TMDB, URL Wawacity, options Boo
 Wawacity et Bookys sont protégés par Cloudflare, qui filtre les requêtes selon leur signature.
 
 - **Wawacity** : l'addon envoie des en-têtes de navigateur par défaut (`User-Agent`, `Accept`, `Accept-Language`, voir `wawacity/utils/http_client.py`). Sans eux, le `User-Agent` par défaut d'httpx (`python-httpx/…`) provoque une **erreur HTTP 520**.
+- **`ADDON_PASSWORD`** : la page de configuration demande le mot de passe, puis ajoute au lien d'installation un jeton dérivé de celui-ci (le mot de passe lui-même n'y figure pas). Le serveur vérifie ce jeton à chaque requête : un lien sans jeton valide n'obtient ni catalogue ni flux. Changer ou retirer un mot de passe invalide les liens générés avec lui : il faut alors réinstaller l'addon dans Stremio. Le lien d'installation reste un secret (il contient aussi vos clés API) : ne le partagez pas.
 - **`PROXY_URL`** : sert à faire sortir les requêtes du scraper Wawacity par un **vrai proxy HTTP ou SOCKS** (par exemple un conteneur Cloudflare WARP, comme l'image `caomingjun/warp` : `PROXY_URL=http://warp:1080`). Ce n'est **pas** l'adresse de FlareSolverr, qui est une API et non un proxy (vous obtiendriez des erreurs 404).
 - **`FLARESOLVERR_URL`** : utilisé **uniquement pour Bookys** (livres audio). Indiquez l'adresse du service **sans** `/v1` (l'addon l'ajoute lui-même), par exemple `http://flaresolverr:8191`.
 

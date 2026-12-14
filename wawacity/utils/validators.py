@@ -5,6 +5,7 @@ from base64 import b64decode, urlsafe_b64decode
 from urllib.parse import urlparse, unquote
 
 from wawacity.core.categories import normalize_enabled_categories
+from wawacity.utils.auth import AUTH_FIELD, is_authorized
 from wawacity.utils.audiobook_ids import parse_audiobook_content_id
 from wawacity.utils.bookys_ids import parse_bookys_content_id
 
@@ -79,6 +80,11 @@ def validate_config(config_base64: Optional[str]) -> Optional[Dict[str, str]]:
     config_dict = decode_config(config_base64)
     if not config_dict:
         return None
+
+    # ADDON_PASSWORD : jeton obligatoire, vérifié côté serveur
+    if not is_authorized(config_dict):
+        return None
+    config_dict.pop(AUTH_FIELD, None)
 
     if "alldebrid" not in config_dict or "tmdb" not in config_dict:
         return None

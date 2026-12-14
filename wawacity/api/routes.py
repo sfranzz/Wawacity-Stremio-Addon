@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import re
@@ -9,6 +10,7 @@ from urllib.parse import urlparse
 from wawacity.core.config import ADDON_MANIFEST, WAWACITY_URL, BOOKYS_URL, PROXY_URL, CUSTOM_HTML, ADDON_PASSWORD, MEDIAFLOW_URL, MEDIAFLOW_PASSWORD, ENABLE_DEBUG_ROUTES
 from wawacity.core.categories import build_manifest
 from wawacity.utils.validators import validate_config, decode_config, normalize_wawacity_url
+from wawacity.utils.auth import auth_token, is_valid_password, password_required
 from wawacity.services.stream import stream_service
 from wawacity.services.catalog import catalog_service
 from wawacity.services.mediaflow import mediaflow_service, is_mediaflow_enabled, get_mediaflow_settings
@@ -40,6 +42,8 @@ def _render_configure_html(initial_config: Optional[dict] = None) -> str:
     html_content = html_content.replace("{{DEFAULT_BOOKYS_URL}}", BOOKYS_URL)
     html_content = html_content.replace("{{DEFAULT_MEDIAFLOW_URL}}", MEDIAFLOW_URL)
     config_json = json.dumps(initial_config) if initial_config else "null"
+    # Empêche une config forgée de fermer la balise <script> (XSS via /{b64config}/configure)
+    config_json = config_json.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     html_content = html_content.replace("{{INITIAL_CONFIG}}", config_json)
 
     return html_content
@@ -485,7 +489,7 @@ async def health_check(
            description="Retourne si un mot de passe est requis pour la configuration")
 async def get_password_config():
     return JSONResponse(content={
-        "password_required": bool(ADDON_PASSWORD.strip())
+        "password_required": password_required()
     })
 
 # --- Password verification route ---
@@ -493,10 +497,11 @@ async def get_password_config():
             summary="Vérification mot de passe", 
             description="Vérifie si le mot de passe fourni est valide")
 async def verify_password(password: str = Query(..., description="Mot de passe à vérifier")):
-    if not ADDON_PASSWORD.strip():
+    if not password_required():
         return JSONResponse(content={"valid": True})
-    
-    valid_passwords = [pwd.strip() for pwd in ADDON_PASSWORD.split(",") if pwd.strip()]
-    is_valid = password in valid_passwords
-    
-    return JSONResponse(content={"valid": is_valid})
+
+    if not is_valid_password(password):
+        await asyncio.sleep(1)  # ralentit les essais de mot de passe en série
+        return JSONResponse(content={"valid": False})
+
+    return JSONResponse(content={"valid": True, "auth": auth_token(password.strip())})

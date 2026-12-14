@@ -1077,6 +1077,7 @@
             generateBtn.disabled = true;
             
             try {
+                let authToken = null;
                 if (passwordRequired) {
                     if (!password) {
                         showNotification('Le mot de passe admin est requis', 'error');
@@ -1092,6 +1093,7 @@
                         showNotification('Mot de passe incorrect', 'error');
                         return;
                     }
+                    authToken = data.auth;
                 }
                 
                 const config = {
@@ -1129,6 +1131,9 @@
                     }
                     config.mediaflow_url = mediaflowUrl;
                     config.mediaflow_password = mediaflowPassword;
+                }
+                if (authToken) {
+                    config.auth = authToken;
                 }
                 const configBase64 = btoa(JSON.stringify(config));
                 const addonUrl = `${window.location.protocol}//${window.location.host}/${configBase64}/manifest.json`;
