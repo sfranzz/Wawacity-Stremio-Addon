@@ -84,3 +84,26 @@ def pick_best_match(
                 break
 
     return best_link, best_score
+
+
+def single_title_first_link(candidates: Sequence[Tuple[str, str]]) -> Optional[str]:
+    """Lien du premier résultat, uniquement si tous les résultats portent le même titre.
+
+    La recherche du site est floue : quand plusieurs titres différents sont renvoyés
+    sans qu'aucun ne corresponde à la requête, le premier est le plus souvent hors
+    sujet (ex. « The Dangerous Book for Boys » pour « The Boys »). En revanche, quand
+    un seul titre est renvoyé (seules les saisons, qualités ou langues varient), il
+    s'agit presque toujours du bon contenu sous un titre localisé.
+    """
+    cores = set()
+    first_link: Optional[str] = None
+    for link, text in candidates:
+        core = normalize(core_title(text))
+        if not core:
+            continue
+        cores.add(core)
+        if first_link is None:
+            first_link = link
+    if len(cores) == 1:
+        return first_link or None
+    return None

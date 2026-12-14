@@ -12,6 +12,7 @@ from wawacity.utils.matching import (
     normalize,
     pick_best_match,
     score,
+    single_title_first_link,
 )
 
 
@@ -115,3 +116,33 @@ def test_empty_inputs():
     assert pick_best_match([], "The Boys") == (None, 0)
     assert pick_best_match([("a", "The Boys - Saison 1 - VF")], "") == (None, 0)
     assert pick_best_match([("a", "The Boys - Saison 1 - VF")], "   ") == (None, 0)
+
+
+def test_fallback_allowed_when_site_returns_a_single_title():
+    # "The Twilight Zone" (1959) sans titre français : un seul titre localisé est renvoyé.
+    candidates = [
+        ("?p=serie&id=5-la-quatrieme-dimension-saison1", "La Quatrième dimension - Saison 1 - VF"),
+        ("?p=serie&id=6-la-quatrieme-dimension-saison1", "La Quatrième dimension - Saison 1 - VOSTFR"),
+    ]
+    assert pick_best_match(candidates, "The Twilight Zone") == (None, 0)
+    assert single_title_first_link(candidates) == "?p=serie&id=5-la-quatrieme-dimension-saison1"
+
+
+def test_fallback_refused_when_several_distinct_titles():
+    candidates = [
+        ("?p=serie&id=1820-the-dangerous-book-for-boys-saison1", "The Dangerous Book for Boys - Saison 1 - VF HD"),
+        ("?p=serie&id=900-nowhere-boys-saison1", "Nowhere Boys : entre deux mondes - Saison 1 - VF HD"),
+    ]
+    assert single_title_first_link(candidates) is None
+
+
+def test_fallback_with_films_of_the_same_title_in_several_qualities():
+    candidates = [
+        ("?p=film&id=1-noise", "Noise [WEBRIP] - TRUEFRENCH"),
+        ("?p=film&id=2-noise", "Noise [WEBRIP 1080p] - MULTI (TRUEFRENCH)"),
+    ]
+    assert single_title_first_link(candidates) == "?p=film&id=1-noise"
+
+
+def test_fallback_empty_candidates():
+    assert single_title_first_link([]) is None

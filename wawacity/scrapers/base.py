@@ -2,7 +2,7 @@ from typing import List, Dict, Optional, Any
 from selectolax.parser import HTMLParser, Node
 from re import search
 from wawacity.utils.http_client import http_client
-from wawacity.utils.matching import pick_best_match
+from wawacity.utils.matching import pick_best_match, single_title_first_link
 
 class BaseScraper:
 
@@ -146,8 +146,17 @@ class BaseScraper:
                     # A letter listing holds unrelated titles: never pick one blindly.
                     logger.error(f"No {label} match for '{title}' in the letter listing")
                     return None
-                logger.warn(f"No exact match found for '{title}', falling back to first result.")
-                best_match_link = search_nodes[0].attributes.get("href", "")
+                # No title matches: only trust the site's fuzzy search when it returned a
+                # single title (e.g. a localized title); several distinct titles means the
+                # first one is most likely unrelated.
+                best_match_link = single_title_first_link(candidates)
+                if not best_match_link:
+                    shown = [text for _, text in candidates[:5]]
+                    logger.warn(
+                        f"No {label} match for '{title}' and several distinct titles returned, skipping: {shown}"
+                    )
+                    return None
+                logger.warn(f"No exact match found for '{title}', using the only title returned.")
 
             first_link = best_match_link
 
