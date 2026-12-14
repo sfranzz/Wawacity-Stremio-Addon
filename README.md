@@ -192,7 +192,7 @@ Lecture rapide de `/health` :
 
 Le workflow GitHub Actions [`Docker Image CI`](.github/workflows/dockerbuild.yml) construit et publie l'image `ghcr.io/sfranzz/wawacity-stremio-addon` (architectures `linux/amd64` et `linux/arm64`) :
 
-- à chaque **push** sur `main` ou sur `sfranzz/improve_search` ;
+- à chaque **push** sur `main` ;
 - à la demande, via **Run workflow** dans l'onglet Actions (`workflow_dispatch`).
 
 Tags produits :
@@ -200,7 +200,7 @@ Tags produits :
 | Branche | Tags |
 |---|---|
 | `main` | `latest`, le numéro de version (`ADDON_MANIFEST["version"]` dans `wawacity/core/config.py`) et `main` |
-| autre branche | le nom de la branche, avec `/` remplacé par `-` (ex. `sfranzz-improve_search`) |
+| autre branche (lancement manuel via **Run workflow**) | le nom de la branche, avec `/` remplacé par `-` (ex. `sfranzz-improve_search`) |
 
 L'application tourne avec un utilisateur sans privilèges (UID/GID `568`, l'utilisateur « apps » de TrueNAS). Au démarrage, `docker-entrypoint.sh` crée le dossier de données (`/app/data` par défaut) et lui attribue ce propriétaire, puis lance l'addon sans les droits root. Les variables `APP_UID` et `APP_GID` permettent de choisir un autre identifiant.
 
