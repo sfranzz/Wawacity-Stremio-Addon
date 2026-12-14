@@ -356,17 +356,18 @@ class StreamService:
             if quality and quality not in ["N/A", "?"]:
                 icon = "🎧" if category == "audiobook" else "🎞️"
                 description_parts.append(f"{icon} {quality}")
-            # Hébergeur et taille sur la même ligne : certains clients (ARVIO...)
-            # n'affichent que les 3 premières lignes de la description.
-            hoster_size_parts = []
             if hoster and hoster not in ["N/A", "?"]:
-                hoster_size_parts.append(f"☁️ {hoster}")
+                description_parts.append(f"☁️ {hoster}")
+
+            # Taille en 4e ligne : les clients qui tronquent la description (ARVIO...)
+            # l'affichent déjà en badge grâce à behaviorHints.videoSize.
+            size_year_parts = []
             if size and size not in ["N/A", "?"]:
-                hoster_size_parts.append(f"📦 {size}")
-            if hoster_size_parts:
-                description_parts.append(" ".join(hoster_size_parts))
+                size_year_parts.append(f"📦 {size}")
             if year:
-                description_parts.append(f"📅 {year}")
+                size_year_parts.append(f"📅 {year}")
+            if size_year_parts:
+                description_parts.append(" ".join(size_year_parts))
 
             if display_name and display_name not in ["N/A", "?"]:
                 description_parts.append(f"📁 {display_name}")

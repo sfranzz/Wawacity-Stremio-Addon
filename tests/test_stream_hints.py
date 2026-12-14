@@ -4,8 +4,8 @@ import pytest
 
 from wawacity.utils.helpers import parse_size_to_bytes, video_filename
 
-GO = 1024 ** 3
-MO = 1024 ** 2
+GO = 10 ** 9
+MO = 10 ** 6
 
 
 @pytest.mark.parametrize(
@@ -15,8 +15,9 @@ MO = 1024 ** 2
         ("700 Mo", 700 * MO),
         ("6,8 Go", int(6.8 * GO)),
         ("1.2GB", int(1.2 * GO)),
-        ("512 Ko", 512 * 1024),
-        (" 2 To ", 2 * 1024 ** 4),
+        ("512 Ko", 512 * 10 ** 3),
+        (" 2 To ", 2 * 10 ** 12),
+        ("1 Gio", 1024 ** 3),
     ],
 )
 def test_parse_size_to_bytes(text, expected):

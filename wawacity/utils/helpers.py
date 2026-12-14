@@ -5,12 +5,15 @@ from urllib.parse import quote_plus, urlparse, parse_qs, unquote
 from base64 import b64encode, b64decode
 
 # --- File sizes ("18.8 Go", "700 Mo", "1,2 GB"...) ---
+# Unités décimales (1 Go = 10^9 octets) : les clients affichent la taille en GB
+# décimaux, ce qui redonne exactement la valeur indiquée par Wawacity.
+# Seules les unités explicitement binaires (Gio, GiB...) utilisent 1024.
 _SIZE_UNITS = {
     "o": 1, "b": 1,
-    "ko": 1024, "kb": 1024, "kio": 1024, "kib": 1024,
-    "mo": 1024 ** 2, "mb": 1024 ** 2, "mio": 1024 ** 2, "mib": 1024 ** 2,
-    "go": 1024 ** 3, "gb": 1024 ** 3, "gio": 1024 ** 3, "gib": 1024 ** 3,
-    "to": 1024 ** 4, "tb": 1024 ** 4, "tio": 1024 ** 4, "tib": 1024 ** 4,
+    "ko": 10 ** 3, "kb": 10 ** 3, "kio": 1024, "kib": 1024,
+    "mo": 10 ** 6, "mb": 10 ** 6, "mio": 1024 ** 2, "mib": 1024 ** 2,
+    "go": 10 ** 9, "gb": 10 ** 9, "gio": 1024 ** 3, "gib": 1024 ** 3,
+    "to": 10 ** 12, "tb": 10 ** 12, "tio": 1024 ** 4, "tib": 1024 ** 4,
 }
 _SIZE_PATTERN = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*([a-z]+)\s*$", re.IGNORECASE)
 _VIDEO_FILENAME = re.compile(r"\.(mkv|mp4|avi|m4v|mov|ts|webm|wmv)$", re.IGNORECASE)
