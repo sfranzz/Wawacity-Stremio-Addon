@@ -1,7 +1,8 @@
 from typing import List, Dict, Optional, Any
 from selectolax.parser import HTMLParser, Node
-from re import escape, match, search
+from re import search
 from wawacity.utils.http_client import http_client
+from wawacity.utils.matching import pick_best_match
 
 class BaseScraper:
 
@@ -115,11 +116,13 @@ class BaseScraper:
             search_nodes = parser.css(search_link_selector)
 
             target_title = title.lower().strip()
+            used_letter_listing = False
             if not search_nodes:
                 # Fallback to search by letter
                 if not target_title:
                     return None
                 first_letter = target_title[0]
+                used_letter_listing = True
                 search_url = f"{base_url}/?p={search_path}{f'&year={str(year)}' if year else ''}&letter={first_letter}"
                 response = await http_client.get(search_url)
                 if response.status_code != 200:
@@ -131,42 +134,18 @@ class BaseScraper:
                     logger.error(f"No {label} links found for '{title}'")
                     return None
             
-            best_match_link = None
-            best_match_score = 0  # 0: no match, 1: 'in', 2: 'startswith', 3: 'exact'
-            target_title_fr = title_fr.lower().strip() if title_fr else None
-            if target_title_fr and target_title_fr != target_title:
-                titles_pattern = f"({escape(target_title)}|{escape(target_title_fr)})"
-            else:
-                titles_pattern = escape(target_title)
-            # ^ : start with title
-            # (?: - saison \d+)? : optional for title - (Saison X) pattern
-            # $ : end of line
-            exact_series_pattern = rf"^{titles_pattern}(?: - saison \d+)?.*$"
+            # Best match: exact title > word prefix > whole words > substring.
+            # Ties are resolved by page order (see wawacity/utils/matching.py).
+            candidates = [
+                (node.attributes.get("href", ""), node.text(strip=True)) for node in search_nodes
+            ]
+            best_match_link, _ = pick_best_match(candidates, title, title_fr)
 
-            for node in search_nodes:
-                node_text = node.text(strip=True).lower()
-                current_link = node.attributes.get("href", "")
-
-                # Exact match
-                if (node_text == target_title) or bool(match(exact_series_pattern, node_text)):
-                    best_match_link = current_link
-                    best_match_score = 3
-                    break
-
-                # 2. Start with (medium-high score)
-                elif node_text.startswith(target_title) or (target_title_fr and node_text.startswith(target_title_fr)):
-                    if best_match_score < 2:
-                        best_match_link = current_link
-                        best_match_score = 2
-
-                # 3. Contains (lowest score)
-                elif target_title in node_text or (target_title_fr and target_title_fr in node_text):
-                    if best_match_score < 1:
-                        best_match_link = current_link
-                        best_match_score = 1
-
-            # fallback
             if not best_match_link:
+                if used_letter_listing:
+                    # A letter listing holds unrelated titles: never pick one blindly.
+                    logger.error(f"No {label} match for '{title}' in the letter listing")
+                    return None
                 logger.warn(f"No exact match found for '{title}', falling back to first result.")
                 best_match_link = search_nodes[0].attributes.get("href", "")
 

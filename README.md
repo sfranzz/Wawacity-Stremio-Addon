@@ -209,6 +209,8 @@ pytest tests
 
 Les tests de recherche utilisent des enregistrements HTTP (`pytest-recording`, dossier `tests/cassettes`) : ils ne dépendent pas de l'état actuel de Wawacity.
 
+`tests/test_matching.py` teste uniquement la logique de choix du résultat de recherche (`wawacity/utils/matching.py`) : il ne fait aucun appel réseau.
+
 ## ⚠️ Disclaimer
 
 Cet addon fait simplement l'intermédiaire entre un site web (Wawacity) et l'utilisateur via Stremio. Il ne stocke ni ne distribue aucun contenu. Le développeur n'approuve ni ne promeut l'accès à des contenus protégés par des droits d'auteur. Les utilisateurs sont seuls responsables du respect de toutes les lois applicables.
