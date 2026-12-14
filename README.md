@@ -201,16 +201,20 @@ Tags produits :
 | `main` | `latest`, le numéro de version (`ADDON_MANIFEST["version"]` dans `wawacity/core/config.py`) et `main` |
 | autre branche | le nom de la branche, avec `/` remplacé par `-` (ex. `sfranzz-improve_search`) |
 
+L'application tourne avec un utilisateur sans privilèges (UID/GID `568`, l'utilisateur « apps » de TrueNAS). Au démarrage, `docker-entrypoint.sh` crée le dossier de données (`/app/data` par défaut) et lui attribue ce propriétaire, puis lance l'addon sans les droits root. Les variables `APP_UID` et `APP_GID` permettent de choisir un autre identifiant.
+
 Pour déployer une nouvelle version, attendez que le workflow soit vert, puis récupérez à nouveau l'image (sur TrueNAS, avec la politique de pull « Always », un redémarrage de l'app suffit).
 
 ## 🧪 Tests
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 pytest tests
 ```
 
-Les tests de recherche utilisent des enregistrements HTTP (`pytest-recording`, dossier `tests/cassettes`) : ils ne dépendent pas de l'état actuel de Wawacity.
+`requirements-dev.txt` ajoute les outils de test à `requirements.txt` ; l'image Docker n'installe que `requirements.txt`.
+
+Les tests de recherche rejouent des enregistrements HTTP (`pytest-recording`, dossier `tests/cassettes`) sans aucun appel réseau : une requête absente de la cassette fait échouer le test. Pour réenregistrer une cassette volontairement, supprimez-la puis lancez le test concerné seul avec `--record-mode=once` (un test à la fois, pour ne pas surcharger Wawacity).
 
 `tests/test_matching.py` teste uniquement la logique de choix du résultat de recherche (`wawacity/utils/matching.py`) : il ne fait aucun appel réseau.
 

@@ -1,6 +1,8 @@
 import io
 import os
 import re
+import shutil
+import tempfile
 import zipfile
 from typing import List, Optional, Tuple
 
@@ -23,6 +25,21 @@ def is_archive_filename(filename: str) -> bool:
 def is_audio_filename(filename: str) -> bool:
     lower = (filename or "").lower()
     return any(lower.endswith(ext) for ext in AUDIO_EXTENSIONS)
+
+
+def is_safe_member_name(name: str) -> bool:
+    """Refuse les chemins d'archive dangereux : absolus, lecteur Windows, '..' ou octet nul."""
+    if not name or "\x00" in name:
+        return False
+    normalized = name.replace("\\", "/")
+    if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
+        return False
+    return ".." not in normalized.split("/")
+
+
+def _ensure_safe_member_name(name: str) -> None:
+    if not is_safe_member_name(name):
+        raise ValueError(f"Unsafe archive member name: {name!r}")
 
 
 def _natural_sort_key(filename: str) -> List:
@@ -124,7 +141,9 @@ def _list_zip_audio_with_tags(direct_url: str) -> List[Tuple[str, Optional[str]]
             infos = [
                 info
                 for info in archive.infolist()
-                if not info.is_dir() and is_audio_filename(info.filename)
+                if not info.is_dir()
+                and is_audio_filename(info.filename)
+                and is_safe_member_name(info.filename)
             ]
             infos.sort(key=lambda info: _natural_sort_key(info.filename))
             chapters: List[Tuple[str, Optional[str]]] = []
@@ -141,7 +160,9 @@ def _list_rar_audio_with_tags(direct_url: str) -> List[Tuple[str, Optional[str]]
             infos = [
                 info
                 for info in archive.infolist()
-                if not info.is_dir() and is_audio_filename(info.filename)
+                if not info.is_dir()
+                and is_audio_filename(info.filename)
+                and is_safe_member_name(info.filename)
             ]
             infos.sort(key=lambda info: _natural_sort_key(info.filename))
             chapters: List[Tuple[str, Optional[str]]] = []
@@ -157,17 +178,26 @@ def extract_rar_audio_to_path(
     member_name: str,
     destination: str,
 ) -> None:
-    os.makedirs(os.path.dirname(destination), exist_ok=True)
-    with HttpRangeReader(direct_url) as reader:
-        with rarfile.RarFile(reader) as archive:
-            archive.extract(member_name, path=os.path.dirname(destination))
-            extracted = os.path.join(os.path.dirname(destination), member_name)
-            if os.path.dirname(member_name):
-                extracted = os.path.join(os.path.dirname(destination), member_name)
-            if extracted != destination:
-                if os.path.exists(destination):
-                    os.remove(destination)
-                os.replace(extracted, destination)
+    _ensure_safe_member_name(member_name)
+    destination_dir = os.path.dirname(destination)
+    os.makedirs(destination_dir, exist_ok=True)
+
+    # Extraction dans un dossier temporaire dédié, puis vérification que le fichier
+    # obtenu est bien un fichier situé dans ce dossier (pas de sortie via '..' ou lien).
+    work_dir = tempfile.mkdtemp(prefix=".extract-", dir=destination_dir)
+    try:
+        with HttpRangeReader(direct_url) as reader:
+            with rarfile.RarFile(reader) as archive:
+                archive.extract(member_name, path=work_dir)
+
+        root = os.path.realpath(work_dir)
+        extracted = os.path.realpath(os.path.join(work_dir, member_name))
+        if os.path.commonpath([root, extracted]) != root or not os.path.isfile(extracted):
+            raise ValueError(f"Extracted member escaped the work directory: {member_name!r}")
+
+        os.replace(extracted, destination)
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
 
 
 def extract_zip_audio_to_path(
@@ -175,6 +205,7 @@ def extract_zip_audio_to_path(
     member_name: str,
     destination: str,
 ) -> None:
+    _ensure_safe_member_name(member_name)
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     with HttpRangeReader(direct_url) as reader:
         with zipfile.ZipFile(reader) as archive:

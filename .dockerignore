@@ -1,0 +1,19 @@
+# Ne pas embarquer dans l'image : secrets, environnements locaux, tests, fichiers de travail
+.git
+.github
+.gitignore
+.gitattributes
+.env
+notes.txt
+myenv/
+**/__pycache__
+**/*.pyc
+tests/
+deploy/
+data/
+assets/
+probe_ebooks.html
+.vscode/
+.obsidian/
+docker-compose.yml
+requirements-dev.txt
