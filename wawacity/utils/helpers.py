@@ -1,7 +1,37 @@
 import json
+import re
 from typing import Optional, Dict, Any, List
 from urllib.parse import quote_plus, urlparse, parse_qs, unquote
 from base64 import b64encode, b64decode
+
+# --- File sizes ("18.8 Go", "700 Mo", "1,2 GB"...) ---
+_SIZE_UNITS = {
+    "o": 1, "b": 1,
+    "ko": 1024, "kb": 1024, "kio": 1024, "kib": 1024,
+    "mo": 1024 ** 2, "mb": 1024 ** 2, "mio": 1024 ** 2, "mib": 1024 ** 2,
+    "go": 1024 ** 3, "gb": 1024 ** 3, "gio": 1024 ** 3, "gib": 1024 ** 3,
+    "to": 1024 ** 4, "tb": 1024 ** 4, "tio": 1024 ** 4, "tib": 1024 ** 4,
+}
+_SIZE_PATTERN = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*([a-z]+)\s*$", re.IGNORECASE)
+_VIDEO_FILENAME = re.compile(r"\.(mkv|mp4|avi|m4v|mov|ts|webm|wmv)$", re.IGNORECASE)
+
+
+def parse_size_to_bytes(size: Optional[str]) -> Optional[int]:
+    """Convertit une taille affichée par Wawacity en octets (None si illisible)."""
+    match = _SIZE_PATTERN.match(size or "")
+    if not match:
+        return None
+    multiplier = _SIZE_UNITS.get(match.group(2).lower())
+    if not multiplier:
+        return None
+    return int(float(match.group(1).replace(",", ".")) * multiplier)
+
+
+def video_filename(name: Optional[str]) -> Optional[str]:
+    """Retourne le nom s'il ressemble à un vrai nom de fichier vidéo, sinon None."""
+    cleaned = (name or "").strip().lstrip("-").strip()
+    return cleaned if _VIDEO_FILENAME.search(cleaned) else None
+
 
 # --- Base64 encoding ---
 def encode_config_to_base64(config: Dict[str, Any]) -> str:

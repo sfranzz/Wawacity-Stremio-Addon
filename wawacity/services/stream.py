@@ -18,6 +18,8 @@ from wawacity.utils.helpers import (
     get_bookys_url,
     is_bookys_enabled,
     pick_audiobook_stream_link,
+    parse_size_to_bytes,
+    video_filename,
 )
 from wawacity.utils.audiobook_ids import wawacity_page_path
 from wawacity.utils.logger import logger
@@ -354,25 +356,39 @@ class StreamService:
             if quality and quality not in ["N/A", "?"]:
                 icon = "🎧" if category == "audiobook" else "🎞️"
                 description_parts.append(f"{icon} {quality}")
+            # Hébergeur et taille sur la même ligne : certains clients (ARVIO...)
+            # n'affichent que les 3 premières lignes de la description.
+            hoster_size_parts = []
             if hoster and hoster not in ["N/A", "?"]:
-                description_parts.append(f"☁️ {hoster}")
-
-            size_year_parts = []
+                hoster_size_parts.append(f"☁️ {hoster}")
             if size and size not in ["N/A", "?"]:
-                size_year_parts.append(f"📦 {size}")
+                hoster_size_parts.append(f"📦 {size}")
+            if hoster_size_parts:
+                description_parts.append(" ".join(hoster_size_parts))
             if year:
-                size_year_parts.append(f"📅 {year}")
-            if size_year_parts:
-                description_parts.append(" ".join(size_year_parts))
+                description_parts.append(f"📅 {year}")
 
             if display_name and display_name not in ["N/A", "?"]:
                 description_parts.append(f"📁 {display_name}")
+
+            # behaviorHints : champs standard Stremio lus par les clients tiers
+            # (taille réelle, nom de fichier, enchaînement des épisodes).
+            behavior_hints = {
+                "bingeGroup": f"wawacity|{category}|{quality}|{language}",
+            }
+            size_bytes = parse_size_to_bytes(size)
+            if size_bytes:
+                behavior_hints["videoSize"] = size_bytes
+            filename = video_filename(display_name)
+            if filename:
+                behavior_hints["filename"] = filename
 
             streams.append(
                 {
                     "name": stream_name,
                     "description": "\r\n".join(description_parts),
                     "url": playback_url,
+                    "behaviorHints": behavior_hints,
                 }
             )
 
