@@ -152,11 +152,11 @@ class BaseScraper:
                 best_match_link = single_title_first_link(candidates)
                 if not best_match_link:
                     shown = [text for _, text in candidates[:5]]
-                    logger.warn(
+                    logger.warning(
                         f"No {label} match for '{title}' and several distinct titles returned, skipping: {shown}"
                     )
                     return None
-                logger.warn(f"No exact match found for '{title}', using the only title returned.")
+                logger.warning(f"No exact match found for '{title}', using the only title returned.")
 
             first_link = best_match_link
 

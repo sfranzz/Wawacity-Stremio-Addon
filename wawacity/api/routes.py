@@ -147,7 +147,7 @@ async def proxy_poster(token: str = Path(..., description="URL source encodée")
         content, content_type = await fetch_poster(source_url)
     except PosterFetchError as e:
         if e.status_code == 403:
-            logger.warn(f"Poster proxy refused a non-public target: {urlparse(source_url).hostname}")
+            logger.warning(f"Poster proxy refused a non-public target: {urlparse(source_url).hostname}")
         return Response(status_code=e.status_code)
 
     return Response(
@@ -198,7 +198,8 @@ async def get_streams(
     logger.log("API", f"Stream request: {content_type}/{content_id_formatted}")
     
     try:
-        base_url = str(request.base_url).rstrip('/')
+        # Adresse publique de l'addon (https derrière tailscale serve / un reverse proxy)
+        base_url = _addon_base_url(request)
         
         streams = await stream_service.get_streams(
             content_type=content_type,

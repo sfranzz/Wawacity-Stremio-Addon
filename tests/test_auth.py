@@ -62,12 +62,13 @@ def test_validate_config_rejects_missing_or_bad_token(monkeypatch):
     assert validate_config(encode({**BASE, "auth": auth_token("wrong")})) is None
 
 
-def test_validate_config_accepts_valid_token_and_strips_it(monkeypatch):
+def test_validate_config_accepts_valid_token_and_keeps_it(monkeypatch):
     monkeypatch.setattr(app_config, "ADDON_PASSWORD", "alpha")
     config = validate_config(encode({**BASE, "auth": auth_token("alpha")}))
     assert config
     assert config["alldebrid"] == "ad-key"
-    assert "auth" not in config
+    # gardé pour que les liens /resolve générés à partir de cette config restent autorisés
+    assert config["auth"] == auth_token("alpha")
 
 
 def test_changing_the_password_revokes_old_links(monkeypatch):
