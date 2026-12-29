@@ -247,6 +247,7 @@ async def resolve(
         None,
         description="Numéro de chapitre (épisode) pour les archives multi-fichiers",
     ),
+    hoster: Optional[str] = Query(None, description="Nom de l'hébergeur (classement par disponibilité)"),
 ):
     config = validate_config(b64config)
     if not config:
@@ -263,6 +264,7 @@ async def resolve(
         config,
         file_index=file_index,
         serve_base_url=_addon_base_url(request),
+        hoster=hoster,
     )
     
     if direct_link and direct_link != "LINK_DOWN":

@@ -30,10 +30,12 @@ from wawacity.core.config import (
     ALLDEBRID_MAX_RETRIES,
     RETRY_DELAY_SECONDS,
     CONTENT_CACHE_TTL,
+    HOSTER_FAILURE_TTL,
 )
 from wawacity.utils.cache import get_cache, set_cache
 from wawacity.utils.database import database
 from wawacity.utils.logger import logger
+from wawacity.utils.hoster_health import HOSTER_ERROR_CODES, get_alldebrid_hosts, record_hoster_failure
 
 AUDIO_CACHE_DIR = os.environ.get("AUDIO_CACHE_DIR", "/app/data/audio_cache")
 ARCHIVE_LIST_TIMEOUT = 90.0
@@ -57,6 +59,17 @@ def _is_direct_hoster_link(url: str) -> bool:
 
 
 class AllDebridService:
+
+    async def supported_hosts(self, apikey: str, config: Optional[Dict] = None) -> Optional[Dict[str, bool]]:
+        """Hébergeurs pris en charge par AllDebrid ({clé: en ligne ?}), en cache 1 h."""
+        if not apikey:
+            return None
+
+        async def fetch():
+            response = await self._api_get("/hosts", self._base_params(apikey), config)
+            return response.json() if response.status_code == 200 else None
+
+        return await get_alldebrid_hosts(fetch)
 
     def _base_params(self, apikey: str) -> Dict[str, str]:
         return {"agent": "Wawacity", "apikey": apikey}
@@ -398,6 +411,7 @@ class AllDebridService:
         config: Optional[Dict] = None,
         file_index: int = 0,
         serve_base_url: Optional[str] = None,
+        hoster: Optional[str] = None,
     ) -> Optional[str]:
         if not apikey:
             logger.error("No AllDebrid API key provided")
@@ -472,6 +486,12 @@ class AllDebridService:
                     if error.get("code") == "LINK_DOWN":
                         logger.error(f"Unlock error: {error.get('code', 'UNKNOWN')} - {error.get('message', 'Unknown')}")
                         return "LINK_DOWN"
+
+                    if error.get("code") in HOSTER_ERROR_CODES:
+                        # Inutile de réessayer : c'est l'hébergeur qui est refusé, pas ce lien.
+                        logger.error(f"Unlock error: {error.get('code')} - {error.get('message', 'Unknown')} (hoster refused, no retry)")
+                        await record_hoster_failure(database, hoster or target_link, HOSTER_FAILURE_TTL)
+                        return None
                     
                     logger.error(f"Unlock error: {error.get('code', 'UNKNOWN')} - {error.get('message', 'Unknown')} (attempt {attempt + 1}/{ALLDEBRID_MAX_RETRIES}, retry in {RETRY_DELAY_SECONDS}s)")
                     await sleep(RETRY_DELAY_SECONDS)

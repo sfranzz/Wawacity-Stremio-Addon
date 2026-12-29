@@ -22,6 +22,7 @@ from wawacity.utils.helpers import (
     video_filename,
 )
 from wawacity.utils.audiobook_ids import wawacity_page_path
+from wawacity.utils.hoster_health import RANK_DEPRIORITIZED, hoster_rank, recently_failed_hosters
 from wawacity.utils.logger import logger
 from wawacity.core.config import CONTENT_CACHE_TTL, DEAD_LINK_TTL
 
@@ -315,6 +316,21 @@ class StreamService:
     ) -> List[Dict]:
         streams = []
         dead_links_count = 0
+
+        # Hébergeurs qui marchent d'abord, puis inconnus, puis non supportés ou en échec récent.
+        # Tri stable : l'ordre d'origine (qualité...) est conservé à rang égal.
+        hosts = None
+        failed = set()
+        try:
+            hosts = await alldebrid_service.supported_hosts(config.get("alldebrid", ""), config)
+            failed = await recently_failed_hosters(database)
+        except Exception as e:
+            logger.warning(f"Hoster ranking unavailable: {type(e).__name__}")
+        ranks = {}
+        for res in results:
+            ranks[id(res)] = hoster_rank(res.get("hoster"), hosts, failed)
+        results = sorted(results, key=lambda r: ranks[id(r)])
+
         for res in results:
             if category == "audiobook":
                 stream_prefix = (
@@ -343,6 +359,8 @@ class StreamService:
             q_b64config = quote_url_param(config_b64)
 
             playback_url = f"{base_url}/resolve?link={q_link}&b64config={q_b64config}"
+            if hoster and hoster not in ["N/A", "?"]:
+                playback_url += f"&hoster={quote_url_param(hoster)}"
             if category == "audiobook" and episode:
                 playback_url += f"&episode={quote_url_param(str(episode))}"
             stream_name = f"{stream_prefix} {quality}"
@@ -357,7 +375,8 @@ class StreamService:
                 icon = "🎧" if category == "audiobook" else "🎞️"
                 description_parts.append(f"{icon} {quality}")
             if hoster and hoster not in ["N/A", "?"]:
-                description_parts.append(f"☁️ {hoster}")
+                warning = " ⚠️" if ranks[id(res)] == RANK_DEPRIORITIZED else ""
+                description_parts.append(f"☁️ {hoster}{warning}")
 
             # Taille en 4e ligne : les clients qui tronquent la description (ARVIO...)
             # l'affichent déjà en badge grâce à behaviorHints.videoSize.
@@ -406,6 +425,7 @@ class StreamService:
         config: Optional[Dict] = None,
         file_index: int = 0,
         serve_base_url: Optional[str] = None,
+        hoster: Optional[str] = None,
     ) -> Optional[str]:
         result = await alldebrid_service.convert_link(
             dl_protect_link,
@@ -413,6 +433,7 @@ class StreamService:
             config,
             file_index=file_index,
             serve_base_url=serve_base_url,
+            hoster=hoster,
         )
 
         if result == "LINK_DOWN":

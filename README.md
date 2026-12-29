@@ -115,6 +115,7 @@ La configuration utilisateur (clés AllDebrid et TMDB, URL Wawacity, options Boo
 | `CUSTOM_HTML` | HTML affiché sur la page de configuration | |
 | `ADDON_PASSWORD` | Réserve l'addon aux personnes qui ont le mot de passe (plusieurs mots de passe séparés par des virgules). Voir ci-dessous | |
 | `PROXY_URL` | Proxy HTTP/SOCKS sortant pour le scraper Wawacity | |
+| `HOSTER_FAILURE_TTL` | Durée (secondes) pendant laquelle un hébergeur refusé par AllDebrid est placé en fin de liste | `86400` |
 | `ENABLE_DEBUG_ROUTES` | Active les routes `/debug/*` (sinon elles répondent 404) | `false` |
 | `UVICORN_RELOAD` | Rechargement automatique du serveur (développement uniquement) | `false` |
 | `FLARESOLVERR_URL` | URL de FlareSolverr (Bookys uniquement) | |

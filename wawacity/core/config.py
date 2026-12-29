@@ -35,6 +35,7 @@ SCRAPE_WAIT_TIMEOUT = int(environ.get("SCRAPE_WAIT_TIMEOUT", "30"))  # 30 second
 # --- AllDebrid configuration ---
 ALLDEBRID_MAX_RETRIES = int(environ.get("ALLDEBRID_MAX_RETRIES", "10"))
 RETRY_DELAY_SECONDS = int(environ.get("RETRY_DELAY_SECONDS", "2"))
+HOSTER_FAILURE_TTL = int(environ.get("HOSTER_FAILURE_TTL", "86400"))
 ALLDEBRID_API_URL = "https://apislow.alldebrid.com/v4"
 
 # --- TMDB configuration ---
