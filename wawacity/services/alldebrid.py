@@ -113,10 +113,15 @@ class AllDebridService:
         )
 
         if response.status_code != 200:
+            logger.error(f"AllDebrid redirector HTTP {response.status_code}")
             return None
 
         data = response.json()
         if data.get("status") != "success":
+            error = data.get("error") or {}
+            logger.error(
+                f"AllDebrid redirector error: {error.get('code', 'UNKNOWN')} - {error.get('message', 'Unknown')}"
+            )
             return None
 
         links = data.get("data", {}).get("links", [])
